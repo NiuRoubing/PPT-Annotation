@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+    <title>PPT 教学批注工具</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body data-page="1" data-tool="select">
+    <div id="stage">
+      <!-- 浏览器预览模式下的模拟放映画面；桌面端由 PPT / WPS 放映画面充当底图 -->
+      <section class="demo-slide" id="demo-slide" hidden>
+        <h1>分数 <em>· 第 <span id="demo-page">1</span> 页</em></h1>
+        <p>分母相同，分子大的分数比较大。</p>
+        <p>老师已在本页写下批注，翻走再翻回仍保留。</p>
+        <footer>浏览器预览模式 · 桌面端运行时这层会被 PPT / WPS 放映画面替代</footer>
+      </section>
+      <canvas id="ink"></canvas>
+    </div>
+
+    <!-- 计时器：每位数字各有一对加减，面板可拖动 -->
+    <div class="tool-panel tool-panel--timer" id="timer-panel" hidden>
+      <div class="tool-panel__head" id="timer-head">
+        <span>计时器</span>
+        <button type="button" class="tool-panel__close" data-close="timer-panel" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="timer__modes" id="timer-modes">
+        <button type="button" data-mode="countdown" class="is-active">倒计时</button>
+        <button type="button" data-mode="stopwatch">正计时</button>
+      </div>
+      <div class="timer__clock">
+        <div class="timer__unit">
+          <div class="timer__digits">
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="36000" aria-label="加十小时"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-h1">0</span>
+              <button type="button" class="timer__step" data-delta="-36000" aria-label="减十小时"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="3600" aria-label="加一小时"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-h2">0</span>
+              <button type="button" class="timer__step" data-delta="-3600" aria-label="减一小时"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <b>时</b>
+        </div>
+        <i>:</i>
+        <div class="timer__unit">
+          <div class="timer__digits">
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="600" aria-label="加十分钟"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-m1">0</span>
+              <button type="button" class="timer__step" data-delta="-600" aria-label="减十分钟"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="60" aria-label="加一分钟"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-m2">5</span>
+              <button type="button" class="timer__step" data-delta="-60" aria-label="减一分钟"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <b>分</b>
+        </div>
+        <i>:</i>
+        <div class="timer__unit">
+          <div class="timer__digits">
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="10" aria-label="加十秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-s1">0</span>
+              <button type="button" class="timer__step" data-delta="-10" aria-label="减十秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+            <div class="timer__digit">
+              <button type="button" class="timer__step" data-delta="1" aria-label="加一秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+              <span class="timer__num" id="timer-s2">0</span>
+              <button type="button" class="timer__step" data-delta="-1" aria-label="减一秒"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <b>秒</b>
+        </div>
+      </div>
+      <div class="timer__actions">
+        <button type="button" class="timer__ghost" id="timer-full" title="全屏计时">全屏</button>
+        <button type="button" class="timer__play" id="timer-toggle" aria-label="开始"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <button type="button" class="timer__ghost" id="timer-reset" title="重置">重置</button>
+      </div>
+    </div>
+
+    <!-- 全屏倒计时 -->
+    <div id="timer-fullscreen" hidden>
+      <div class="timer-fullscreen__time" id="timer-fullscreen-time">00:05:00</div>
+      <button type="button" id="timer-fullscreen-exit">退出全屏</button>
+    </div>
+
+    <!-- 放大镜：框内放大，框外可一键聚光 -->
+    <div id="magnifier" hidden>
+      <div class="magnifier__view" id="magnifier-view"></div>
+      <canvas id="magnifier-canvas"></canvas>
+      <div class="magnifier__bar">
+        <button type="button" id="magnifier-spot" title="框外压暗，只保留放大区域">聚光</button>
+        <button type="button" id="magnifier-close" title="关闭放大镜">关闭</button>
+      </div>
+      <span class="magnifier__handle" id="magnifier-handle" title="拖动调整大小"></span>
+    </div>
+
+    <!-- 随机点名 -->
+    <div class="tool-panel tool-panel--wide" id="rollcall-panel" hidden>
+      <div class="tool-panel__head">
+        <span>随机点名</span>
+        <button type="button" class="tool-panel__close" data-close="rollcall-panel" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <textarea id="rollcall-names" rows="5" placeholder="每行一个名字，例如：&#10;张三&#10;李四&#10;王五"></textarea>
+      <div class="rollcall__result" id="rollcall-result">准备好了吗？</div>
+      <button type="button" class="rollcall__go" id="rollcall-go">开始点名</button>
+    </div>
+
+    <!-- 钢琴：两组八度，按住发声 -->
+    <div class="tool-panel tool-panel--piano" id="piano-panel" hidden>
+      <div class="tool-panel__head">
+        <span>钢琴</span>
+        <button type="button" class="tool-panel__close" data-close="piano-panel" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="piano__keys" id="piano-keys"></div>
+      <p class="piano__hint">按住琴键发声，支持同时按多个音</p>
+    </div>
+
+    <div id="toast" role="status"></div>
+    <div id="eraser-ghost" hidden aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 20H20"/><path d="M4.6 15.1l5-5a2 2 0 012.8 0l3.5 3.5a2 2 0 010 2.8L12.5 20H9l-4.4-4.4a.7.7 0 010-.5z"/></svg>
+    </div>
+
+    <!-- 色板：顶部切换 笔 / 荧光笔，左边三档粗细（只留圆点），右边十二色 -->
+    <div class="popover palette" id="palette" hidden>
+      <div class="palette__kinds" id="palette-kinds">
+        <button type="button" data-kind="pen">笔</button>
+        <button type="button" data-kind="highlighter">荧光笔</button>
+      </div>
+      <div class="palette__body">
+        <div class="palette__sizes" id="palette-sizes">
+          <button type="button" class="size-btn" data-size="thin" title="细"><i class="size-dot size-dot--thin"></i></button>
+          <button type="button" class="size-btn" data-size="medium" title="中"><i class="size-dot size-dot--medium"></i></button>
+          <button type="button" class="size-btn" data-size="thick" title="粗"><i class="size-dot size-dot--thick"></i></button>
+        </div>
+        <div class="palette__colors" id="palette-colors"></div>
+      </div>
+    </div>
+
+    <!-- 橡皮再点一下：滑动清除笔迹 -->
+    <div class="popover clearbar" id="clearbar" hidden>
+      <span class="clearbar__icon" aria-hidden="true">◧</span>
+      <input type="range" id="clear-range" min="0" max="100" step="1" value="0" aria-label="滑动清除笔迹" />
+      <span class="clearbar__label">滑动清除笔迹</span>
+    </div>
+
+    <div class="popover more" id="more" hidden>
+      <div class="more__head">
+        <span>更多工具</span>
+        <button type="button" class="more__close" id="more-close" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="more__grid" id="more-grid"></div>
+    </div>
+
+    <button id="pos-switch" type="button" title="切换工具栏位置" aria-label="切换工具栏位置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8h13l-3-3M20 16H7l3 3" />
+      </svg>
+    </button>
+
+    <!-- 放映时画面左右两侧：各一组 上一页 / 页码 / 下一页 -->
+    <div id="side-nav">
+      <div class="side-nav__group" id="side-group-left">
+        <button type="button" class="side-nav__btn" id="side-prev-left" title="上一页" aria-label="上一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6" /></svg>
+        </button>
+        <div class="side-nav__page" id="side-page-left">1 / 1</div>
+        <button type="button" class="side-nav__btn" id="side-next-left" title="下一页" aria-label="下一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      </div>
+      <div class="side-nav__group" id="side-group-right">
+        <button type="button" class="side-nav__btn" id="side-prev-right" title="上一页" aria-label="上一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6" /></svg>
+        </button>
+        <div class="side-nav__page" id="side-page-right">1 / 1</div>
+        <button type="button" class="side-nav__btn" id="side-next-right" title="下一页" aria-label="下一页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="dock">
+      <div id="dock-main">
+      <div id="toolbar">
+        <button type="button" class="tool" data-tool="select" title="选择（鼠标穿透，操作 PPT 本身）" aria-label="选择">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3l12 8.5-5.4 1.2L10.2 19 6 3z" />
+          </svg>
+        </button>
+        <button type="button" class="tool" data-tool="pen" title="笔（再点一下选颜色 / 荧光笔）" aria-label="笔">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5 4 20z" />
+          </svg>
+        </button>
+        <button type="button" class="tool" data-tool="eraser" title="橡皮（再点一下出清屏滑块）" aria-label="橡皮">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8.5 20H20" />
+            <path d="M4.6 15.1l5-5a2 2 0 012.8 0l3.5 3.5a2 2 0 010 2.8L12.5 20H9l-4.4-4.4a.7.7 0 010-.5z" />
+          </svg>
+        </button>
+        <button type="button" class="tool" id="btn-undo" title="撤销" aria-label="撤销">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 8H5V4"/><path d="M5.5 8.5A7 7 0 1112 19"/>
+          </svg>
+        </button>
+        <button type="button" class="tool" id="btn-collapse" title="收起工具栏" aria-label="收起工具栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        <button type="button" class="tool" id="btn-more" title="更多工具" aria-label="更多">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="6" cy="12" r="1.1" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
+            <circle cx="18" cy="12" r="1.1" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+      </div>
+      <button type="button" id="exit-show" title="退出放映" aria-label="退出放映">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+          <path d="M16 17l5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+      </button>
+      </div>
+      <button type="button" id="dock-expand" title="展开工具栏" aria-label="展开工具栏" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 15l6-6 6 6" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="board" hidden data-tool="pen">
+      <div class="board__tag">板中板</div>
+      <div class="board__stage" id="board-stage">
+        <canvas id="board-ink"></canvas>
+        <!-- 选择工具：选中笔迹后的选择框 -->
+        <div class="board__selection" id="board-selection" hidden>
+          <span class="sel-handle sel-handle--nw" data-corner="nw"></span>
+          <span class="sel-handle sel-handle--ne" data-corner="ne"></span>
+          <span class="sel-handle sel-handle--sw" data-corner="sw"></span>
+          <span class="sel-handle sel-handle--se" data-corner="se"></span>
+          <button type="button" class="sel-delete" id="board-sel-delete" title="删除选中的笔迹">删除</button>
+        </div>
+      </div>
+      <div class="board__bar" id="board-bar">
+        <div class="board__group board__group--left">
+          <button type="button" class="board__btn" id="board-close" title="收起板中板" aria-label="收起板中板">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+          <button type="button" class="board__btn" id="board-size" title="全屏 / 缩小" aria-label="全屏或缩小">
+            <svg class="board__icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+            </svg>
+            <svg class="board__icon-shrink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" />
+            </svg>
+          </button>
+          <button type="button" class="board__btn" id="board-capture" title="截取到当前页" aria-label="截取到当前页">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v10M8 10l4 4 4-4M5 18h14" />
+            </svg>
+          </button>
+        </div>
+        <div class="board__group board__group--center" id="board-toolbar"></div>
+        <div class="board__group board__group--right">
+          <button type="button" class="board__btn" id="board-prev" title="上一页" aria-label="上一页">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <span class="board__page" id="board-page">1 / 1</span>
+          <button type="button" class="board__btn" id="board-next" title="下一页" aria-label="下一页">
+            <svg class="board__next-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 6l6 6-6 6" />
+            </svg>
+            <svg class="board__next-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="popover clearbar board__clearbar" id="board-clearbar" hidden>
+        <span class="clearbar__icon" aria-hidden="true">◧</span>
+        <input type="range" id="board-clear-range" min="0" max="100" step="1" value="0" aria-label="滑动清除笔迹" />
+        <span class="clearbar__label">滑动清除笔迹</span>
+      </div>
+      <div class="popover palette board__palette" id="board-palette" hidden>
+        <div class="palette__body">
+          <div class="palette__sizes" id="board-sizes">
+            <button type="button" class="size-btn" data-size="thin" title="细"><i class="size-dot size-dot--thin"></i></button>
+            <button type="button" class="size-btn" data-size="medium" title="中"><i class="size-dot size-dot--medium"></i></button>
+            <button type="button" class="size-btn" data-size="thick" title="粗"><i class="size-dot size-dot--thick"></i></button>
+          </div>
+          <div class="palette__colors" id="board-colors"></div>
+        </div>
+      </div>
+      <span class="board__resize" id="board-resize" title="拖动调整板中板大小" aria-label="调整板中板大小"></span>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/i18n-more.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ink-engine.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/board.js"></script>
+    <script src="js/tools.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

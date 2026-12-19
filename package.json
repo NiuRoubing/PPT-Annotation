@@ -1,0 +1,74 @@
+{
+  "name": "ppt-annotation",
+  "version": "1.5.0",
+  "private": true,
+  "description": "PPT 教学批注工具 - 浮在放映画面最上层的透明批注覆盖层",
+  "author": "PPT Annotation",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "preview": "node scripts/preview.js",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.ppt.anno.overlay",
+    "productName": "PPT教学批注",
+    "copyright": "PPT 教学批注工具",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "src/main/win/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PPT教学批注-${version}-安装包.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true,
+      "installerLanguages": [
+        "zh_CN",
+        "zh_TW",
+        "en_US",
+        "ja_JP",
+        "ko_KR",
+        "fr_FR",
+        "de_DE",
+        "es_ES",
+        "ru_RU"
+      ],
+      "include": "build/installer.nsh",
+      "allowElevation": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PPT教学批注",
+      "uninstallDisplayName": "PPT教学批注",
+      "runAfterFinish": true
+    }
+  }
+}
