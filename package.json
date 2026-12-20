@@ -1,16 +1,21 @@
 {
   "name": "ppt-annotation",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "PPT 教学批注工具 - 浮在放映画面最上层的透明批注覆盖层",
   "author": "PPT Annotation",
   "main": "src/main/main.js",
+  "desktopName": "ppt-annotation.desktop",
   "scripts": {
     "start": "electron .",
     "dev": "electron . --dev",
     "preview": "node scripts/preview.js",
     "pack": "electron-builder --win --dir",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis --x64",
+    "dist:win32": "electron-builder --win nsis --ia32 -c.win.artifactName='PPT教学批注-${version}-安装包-32位.${ext}'",
+    "dist:win": "npm run dist && npm run dist:win32",
+    "dist:linux": "electron-builder --linux AppImage --x64",
+    "dist:mac": "electron-builder --mac zip --x64"
   },
   "devDependencies": {
     "electron": "22.3.27",
@@ -69,6 +74,35 @@
       "shortcutName": "PPT教学批注",
       "uninstallDisplayName": "PPT教学批注",
       "runAfterFinish": true
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Education",
+      "syncDesktopName": true,
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PPT教学批注-${version}-Linux-x64.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.education",
+      "identity": null,
+      "darkModeSupport": true,
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PPT教学批注-${version}-macOS-x64.${ext}"
     }
   }
 }

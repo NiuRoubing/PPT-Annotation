@@ -21,3 +21,6 @@ Thumbs.db
 # 环境变量
 .env
 .env.local
+
+# 安装包通过 GitHub Releases 发布，不进仓库
+releases/

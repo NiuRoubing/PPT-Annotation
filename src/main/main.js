@@ -312,8 +312,8 @@ function openSettings() {
   settingsWin.once('ready-to-show', () => settingsWin.show());
   settingsWin.on('closed', () => {
     settingsWin = null;
-    // 关掉设置后，如果仍在放映，把批注层带回前台
-    if (overlayBeforeSettings && slideActive) setSlideActive(true);
+    // Windows 仅在放映中恢复；Linux / macOS 使用常驻覆盖层，关闭设置后同样恢复
+    if (overlayBeforeSettings && (slideActive || process.platform !== 'win32')) setSlideActive(true);
     overlayBeforeSettings = false;
   });
 }
@@ -413,7 +413,12 @@ function createWindow() {
 /** 放映期间每次都重新申明置顶，PPT / WPS 全屏放映会把自己抬到最上层 */
 function setSlideActive(active) {
   slideActive = active;
-  if (!win || win.isDestroyed() || process.platform !== 'win32') return;
+  if (!win || win.isDestroyed()) return;
+  if (process.platform !== 'win32') {
+    if (active && !win.isVisible()) win.showInactive();
+    else if (!active && win.isVisible()) win.hide();
+    return;
+  }
   if (active) {
     hiddenInTray = false;
     const bounds = screen.getPrimaryDisplay().bounds;
@@ -661,8 +666,10 @@ if (!gotLock) {
       }
       if (active) {
         setSlideActive(true);
-        // 通知界面播放入场动画：工具栏上滑、两侧翻页淡入
-        if (rendererReady && win && !win.isDestroyed()) win.webContents.send('sync:entering');
+        // 只在真正进入放映时播放入场动画；翻页仍重新置顶，但不重复播放
+        if (active && !wasActive && rendererReady && win && !win.isDestroyed()) {
+          win.webContents.send('sync:entering');
+        }
       } else if (win && !win.isDestroyed() && win.isVisible()) {
         hideOverlayWithAnimation();
       }
@@ -691,6 +698,7 @@ if (!gotLock) {
 
 app.on('activate', () => {
   if (!win) createWindow();
+  else if (process.platform === 'darwin' && !win.isDestroyed()) win.showInactive();
 });
 
 app.on('before-quit', () => {

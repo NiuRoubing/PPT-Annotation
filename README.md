@@ -2,30 +2,43 @@
 
 一款用于 PPT / WPS 放映时的透明批注覆盖层工具。软件常驻系统托盘，开始放映时工具栏带动画滑入，退出放映时自动收起，方便教师在授课过程中直接在画面上书写与标注。
 
+当前版本：**1.6.0**
+
+## 支持平台
+
+| 平台 | 说明 | 下载地址 |
+| --- | --- | --- |
+| Windows | PowerPoint / WPS 完整放映联动，支持 Windows 7 及以上 | [Releases](../../releases) |
+| Linux | AppImage · x64，下载即用，无需安装 | [Releases](../../releases) |
+| macOS | macOS 10.13+ · Intel x64（Apple 芯片可通过 Rosetta 2 运行） | [Releases](../../releases) |
+
+Windows 支持 PowerPoint / WPS 自动放映联动；Linux 与 macOS 提供透明批注及教学工具，不依赖 Office 组件。
+
 ## 功能特性
 
 - **透明批注覆盖层**：浮在放映画面最上层，不干扰 PPT 本身内容。
-- **放映联动**：通过 VBS 脚本监听放映状态，开始放映时工具栏滑入、退出放映时向下收起，均带过渡动画。
+- **放映联动**（Windows）：通过 VBS 脚本监听放映状态，开始放映时工具栏滑入、退出放映时向下收起，均带过渡动画。
 - **独立设置窗口**：打开设置时自动收起批注工具，关闭后回到放映。
 - **可视化工具栏排序**：拖拽图标即可调整工具栏顺序，点「更多」展开其余功能，把图标拖进工具栏即可固定，悬停点叉可取消。
 - **多语言界面**：支持简体中文、繁體中文（台灣）、繁體中文（香港）、English、日本語、한국어、Français、Deutsch、Español、Русский 共 10 种界面语言，安装向导支持其中 9 种语言选择。
-- **旧系统兼容**：支持 Windows 7 及以上版本。
+- **跨平台**：1.6.0 起新增 Linux AppImage 与 macOS 应用包。
+- **旧系统兼容**：Windows 7、32 位系统及多语言安装支持。
 
 ## 下载安装
 
-可直接从项目主页下载对应安装包：
+所有版本的安装包均在本仓库的 [Releases](../../releases) 页面：
 
-- [项目主页 / 下载页](https://37qmrqc4q5a1ev5i128.traesite.cn/)
-- 64 位安装包：`PPT-Annotation-Setup-1.5.0.exe`（约 70.6 MB）
-- 32 位安装包：`PPT-Annotation-Setup-1.5.0-x86.exe`（约 66.9 MB）
+- **1.6.0**：Windows 64 位 / 32 位、Linux AppImage、macOS ZIP、源码 ZIP
+- **1.5.0**：Windows 64 位 / 32 位
+- **1.4.0**：Windows 64 位 / 32 位
 
-不知道选哪个时，可先尝试 64 位；无法安装再使用 32 位。若升级后仍不联动，请先从托盘完全退出旧版，再启动新版。
+Windows 上不知道选哪个时，可先尝试 64 位；无法安装再使用 32 位。若升级后仍不联动，请先从托盘完全退出旧版，再启动新版。
 
 诊断日志位于 `%APPDATA%\ppt-annotation\sync.log`。
 
 ## 本地开发
 
-项目基于 Electron 22 与 electron-builder 26。
+项目基于 Electron 与 electron-builder。
 
 ```bash
 # 安装依赖
@@ -47,20 +60,22 @@ npm run preview
 # 生成免安装目录
 npm run pack
 
-# 生成 NSIS 安装包
+# 生成安装包
 npm run dist
 ```
 
-产物输出到 `dist/` 目录，安装包命名格式为 `PPT教学批注-${version}-安装包.exe`。
+产物输出到 `dist/` 目录。
 
 ## 项目结构
 
 ```text
 ppt-annotation/
 ├── build/                     # 打包资源（图标、NSIS 安装脚本）
-│   ├── icon.ico
-│   ├── icon.png
+│   ├── icon.ico / icon.png / icon.icns
 │   └── installer.nsh
+├── website/                   # 下载页 HTML 源码
+│   ├── index.html
+│   └── all.html
 ├── scripts/
 │   └── preview.js             # 预览脚本
 ├── src/
@@ -76,29 +91,20 @@ ppt-annotation/
 │       ├── settings.html
 │       ├── style.css
 │       └── js/
-│           ├── board.js
-│           ├── i18n.js
-│           ├── i18n-more.js
-│           ├── ink-engine.js
-│           ├── main.js
-│           ├── settings-page.js
-│           ├── settings.js
-│           ├── store.js
-│           ├── tools.js
-│           └── ui.js
 ├── package.json
 └── package-lock.json
 ```
 
-## 历史版本
+## 版本历史
 
-| 版本 | 更新说明 |
-| --- | --- |
-| 1.5.0 | 工具栏滑入/收起动画、独立设置窗口、可视化拖拽排序、新增 6 种语言共 10 种界面语言 |
-| 1.4.0 | 中英文切换、托盘设置与工具排序 |
-| 1.3.0 | 旧实例接管、会话心跳与退出恢复 |
-| 1.2.0 | 文件式页码联动与轮询心跳监控 |
-| 1.1.0 | 放映置顶与托盘容错调整 |
-| 0.1.0 | 早期版本 |
+| 版本 | 平台 | 更新说明 |
+| --- | --- | --- |
+| 1.6.0 | Win / Linux / macOS | 修复放映中每次翻页都重复播放入场动画的问题；分别调整台湾繁体与香港繁体的地区用词；新增 Linux AppImage 与 macOS 应用包；保留 Windows 7、32 位系统及多语言安装支持 |
+| 1.5.0 | Windows | 工具栏滑入/收起动画、独立设置窗口、可视化拖拽排序、新增 6 种语言共 10 种界面语言 |
+| 1.4.0 | Windows | 中英文切换、托盘设置与工具排序 |
+| 1.3.0 | Windows | 旧实例接管、会话心跳与退出恢复（安装包暂不可下载） |
+| 1.2.0 | Windows | 文件式页码联动与轮询心跳监控（安装包暂不可下载） |
+| 1.1.0 | Windows | 放映置顶与托盘容错调整（安装包暂不可下载） |
+| 0.1.0 | Windows | 早期版本（安装包暂不可下载） |
 
-> 仅建议需要回退时使用旧版本。旧版本可能包含后续版本已经修复的问题，请优先使用当前版本 1.5.0。
+> 仅建议需要回退时使用旧版本。旧版本可能包含后续版本已经修复的问题，请优先使用当前版本 1.6.0。
