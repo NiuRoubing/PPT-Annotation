@@ -70,6 +70,10 @@
     '正在退出放映…': 'スライドショーを終了しています…',
     '已跟随 PPT 放映页码': 'PPT のページ番号に追従しています',
     '倒计时结束': '時間になりました',
+    '触控优化': 'タッチ最適化',
+    '触屏电脑推荐开启': 'タッチ画面の PC に推奨',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'ツールバーとサイズ変更ハンドルが大きくなり、指でのドラッグやサイズ変更がしやすくなります。「選択」では画面が透過しなくなり、ページ送りは左右のボタンを使います。',
   });
 
   App.I18n.register('ko-KR', {
@@ -137,6 +141,10 @@
     '正在退出放映…': '슬라이드 쇼를 종료하는 중…',
     '已跟随 PPT 放映页码': 'PPT 페이지 번호를 따라가는 중입니다',
     '倒计时结束': '시간이 종료되었습니다',
+    '触控优化': '터치 최적화',
+    '触屏电脑推荐开启': '터치스크린 PC에 권장',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      '도구 모음과 크기 조절 핸들이 커져 손가락으로 드래그와 크기 조절이 쉬워집니다. 선택 모드에서는 화면이 통과되지 않으며, 페이지 이동은 양쪽 버튼을 사용합니다.',
   });
 
   App.I18n.register('fr-FR', {
@@ -204,6 +212,10 @@
     '正在退出放映…': 'Sortie du diaporama…',
     '已跟随 PPT 放映页码': 'Synchronisé avec le numéro de diapositive',
     '倒计时结束': 'Temps écoulé',
+    '触控优化': 'Optimisation tactile',
+    '触屏电脑推荐开启': 'Recommandé pour les PC tactiles',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'Agrandit la barre d’outils et les poignées de redimensionnement pour faciliter le glisser et le redimensionnement au doigt. En mode Sélection, les clics ne traversent plus l’écran : utilisez les flèches latérales pour changer de diapositive.',
   });
 
   App.I18n.register('de-DE', {
@@ -271,6 +283,10 @@
     '正在退出放映…': 'Präsentation wird beendet…',
     '已跟随 PPT 放映页码': 'Foliennummer wird verfolgt',
     '倒计时结束': 'Zeit abgelaufen',
+    '触控优化': 'Touch-Optimierung',
+    '触屏电脑推荐开启': 'Empfohlen für Touchscreen-PCs',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'Vergrößert Symbolleiste und Ziehpunkte, damit sich mit dem Finger leichter ziehen und skalieren lässt. Im Auswahlmodus werden Klicks nicht mehr durchgelassen; nutzen Sie die Pfeile an den Seiten.',
   });
 
   App.I18n.register('es-ES', {
@@ -338,6 +354,10 @@
     '正在退出放映…': 'Saliendo de la presentación…',
     '已跟随 PPT 放映页码': 'Siguiendo el número de diapositiva',
     '倒计时结束': 'Se acabó el tiempo',
+    '触控优化': 'Optimización táctil',
+    '触屏电脑推荐开启': 'Recomendado para PC con pantalla táctil',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'Amplía la barra de herramientas y los tiradores para que sea más fácil arrastrar y cambiar el tamaño con el dedo. En el modo Seleccionar, los clics ya no atraviesan la pantalla; usa las flechas laterales para pasar diapositivas.',
   });
 
   App.I18n.register('ru-RU', {
@@ -405,5 +425,9 @@
     '正在退出放映…': 'Завершение показа…',
     '已跟随 PPT 放映页码': 'Синхронизация с номером слайда',
     '倒计时结束': 'Время вышло',
+    '触控优化': 'Оптимизация для сенсорных экранов',
+    '触屏电脑推荐开启': 'Рекомендуется для сенсорных ПК',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'Увеличивает панель инструментов и ручки изменения размера, чтобы пальцем было удобнее перетаскивать и масштабировать. В режиме выбора нажатия больше не проходят сквозь окно — листайте кнопками по бокам.',
   });
 })();

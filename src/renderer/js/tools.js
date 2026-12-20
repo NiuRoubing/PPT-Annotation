@@ -315,50 +315,52 @@
       const handle = document.getElementById('magnifier-handle');
       const spot = document.getElementById('magnifier-spot');
 
-      lens.addEventListener('pointerdown', (event) => {
-        if (event.target.closest('button') || event.target === handle) return;
-        const rect = lens.getBoundingClientRect();
-        this.magnifier.drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top };
-        lens.setPointerCapture(event.pointerId);
-        event.preventDefault();
+      App.PointerDrag({
+        target: lens,
+        filter: (event) => !event.target.closest('button') && event.target !== handle,
+        onStart: (event) => {
+          const rect = lens.getBoundingClientRect();
+          const offset = { dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+          this.magnifier.drag = offset;
+          return offset;
+        },
+        onMove: (event, offset) => {
+          const rect = lens.getBoundingClientRect();
+          // 镜框可部分移出屏幕，让放大中心抵达四角和四边；仍保留中心区域可拖回
+          const x = clamp(event.clientX - offset.dx, 24 - rect.width / 2, window.innerWidth - 24 - rect.width / 2);
+          const y = clamp(event.clientY - offset.dy, 24 - rect.height / 2, window.innerHeight - 24 - rect.height / 2);
+          lens.style.left = `${Math.round(x)}px`;
+          lens.style.top = `${Math.round(y)}px`;
+          this.drawMagnifier();
+        },
+        onEnd: () => {
+          this.magnifier.drag = null;
+          if (this.ui) this.ui.reportInteractiveRects();
+        },
       });
-      lens.addEventListener('pointermove', (event) => {
-        if (!this.magnifier.drag) return;
-        const rect = lens.getBoundingClientRect();
-        // 镜框可部分移出屏幕，让放大中心抵达四角和四边；仍保留中心区域可拖回
-        const x = clamp(event.clientX - this.magnifier.drag.dx, 24 - rect.width / 2, window.innerWidth - 24 - rect.width / 2);
-        const y = clamp(event.clientY - this.magnifier.drag.dy, 24 - rect.height / 2, window.innerHeight - 24 - rect.height / 2);
-        lens.style.left = `${Math.round(x)}px`;
-        lens.style.top = `${Math.round(y)}px`;
-        this.drawMagnifier();
-      });
-      const stopDrag = () => {
-        this.magnifier.drag = null;
-      };
-      lens.addEventListener('pointerup', stopDrag);
-      lens.addEventListener('pointercancel', stopDrag);
 
-      handle.addEventListener('pointerdown', (event) => {
-        const rect = lens.getBoundingClientRect();
-        this.magnifier.resize = { x: event.clientX, y: event.clientY, w: rect.width, h: rect.height };
-        handle.setPointerCapture(event.pointerId);
-        event.stopPropagation();
-        event.preventDefault();
+      App.PointerDrag({
+        target: handle,
+        threshold: 2,
+        stopPropagation: true,
+        onStart: (event) => {
+          const rect = lens.getBoundingClientRect();
+          const start = { x: event.clientX, y: event.clientY, w: rect.width, h: rect.height };
+          this.magnifier.resize = start;
+          return start;
+        },
+        onMove: (event, start) => {
+          const width = clamp(start.w + event.clientX - start.x, 220, window.innerWidth * 0.86);
+          const height = clamp(start.h + event.clientY - start.y, 150, window.innerHeight * 0.86);
+          lens.style.width = `${Math.round(width)}px`;
+          lens.style.height = `${Math.round(height)}px`;
+          this.drawMagnifier();
+        },
+        onEnd: () => {
+          this.magnifier.resize = null;
+          if (this.ui) this.ui.reportInteractiveRects();
+        },
       });
-      handle.addEventListener('pointermove', (event) => {
-        const resize = this.magnifier.resize;
-        if (!resize) return;
-        const width = clamp(resize.w + event.clientX - resize.x, 220, window.innerWidth * 0.86);
-        const height = clamp(resize.h + event.clientY - resize.y, 150, window.innerHeight * 0.86);
-        lens.style.width = `${Math.round(width)}px`;
-        lens.style.height = `${Math.round(height)}px`;
-        this.drawMagnifier();
-      });
-      const stopResize = () => {
-        this.magnifier.resize = null;
-      };
-      handle.addEventListener('pointerup', stopResize);
-      handle.addEventListener('pointercancel', stopResize);
 
       App.bindButton(spot, () => {
         this.magnifier.spot = !this.magnifier.spot;
@@ -516,32 +518,27 @@
       ['timer-panel', 'rollcall-panel', 'piano-panel'].forEach((id) => {
         const panel = document.getElementById(id);
         const head = panel.querySelector('.tool-panel__head');
-        let drag = null;
 
-        head.addEventListener('pointerdown', (event) => {
-          if (event.target.closest('button')) return;
-          const rect = panel.getBoundingClientRect();
-          drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
-          head.setPointerCapture(event.pointerId);
-          event.preventDefault();
+        App.PointerDrag({
+          target: head,
+          filter: (event) => !event.target.closest('button'),
+          onStart: (event) => {
+            const rect = panel.getBoundingClientRect();
+            return { dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+          },
+          onMove: (event, offset) => {
+            const rect = panel.getBoundingClientRect();
+            const x = clamp(event.clientX - offset.dx, 8, window.innerWidth - rect.width - 8);
+            const y = clamp(event.clientY - offset.dy, 8, window.innerHeight - rect.height - 8);
+            panel.style.left = `${Math.round(x)}px`;
+            panel.style.top = `${Math.round(y)}px`;
+            this.panelMoved.add(id);
+            this.ui.reportInteractiveRects();
+          },
+          onEnd: () => {
+            this.ui.reportInteractiveRects();
+          },
         });
-        head.addEventListener('pointermove', (event) => {
-          if (!drag || drag.id !== event.pointerId) return;
-          const rect = panel.getBoundingClientRect();
-          const x = clamp(event.clientX - drag.dx, 8, window.innerWidth - rect.width - 8);
-          const y = clamp(event.clientY - drag.dy, 8, window.innerHeight - rect.height - 8);
-          panel.style.left = `${Math.round(x)}px`;
-          panel.style.top = `${Math.round(y)}px`;
-          this.panelMoved.add(id);
-          this.ui.reportInteractiveRects();
-        });
-        const stop = (event) => {
-          if (!drag || drag.id !== event.pointerId) return;
-          drag = null;
-          this.ui.reportInteractiveRects();
-        };
-        head.addEventListener('pointerup', stop);
-        head.addEventListener('pointercancel', stop);
       });
     }
 

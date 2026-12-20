@@ -71,6 +71,76 @@
     buttonsLockedUntil = Math.max(buttonsLockedUntil, Date.now() + duration);
   };
 
+  /**
+   * 统一的指针拖拽：鼠标、触控笔、手指共用同一套逻辑。
+   * 触屏上手指很容易划出缩放手柄，因此移动与结束事件统一挂在 window 上；
+   * 部分触控驱动会让 setPointerCapture 抛错，捕获失败时也要能继续拖动。
+   */
+  App.PointerDrag = (options) => {
+    const { target, onStart, onMove, onEnd, filter, threshold = 3, stopPropagation = false } = options;
+    let gesture = null;
+
+    function finish(event, canceled) {
+      if (!gesture) return;
+      if (event && event.pointerId !== undefined && event.pointerId !== gesture.id) return;
+      const current = gesture;
+      gesture = null;
+      try {
+        target.releasePointerCapture(current.id);
+      } catch (err) {
+        /* 指针已释放时忽略 */
+      }
+      if (onEnd) onEnd(event, current.context, { canceled, moved: current.moved });
+    }
+
+    target.addEventListener('pointerdown', (event) => {
+      if (gesture) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (filter && !filter(event)) return;
+      const context = onStart ? onStart(event) : {};
+      if (context === false) return;
+      gesture = {
+        id: event.pointerId,
+        touch: event.pointerType === 'touch',
+        x: event.clientX,
+        y: event.clientY,
+        moved: false,
+        context,
+      };
+      try {
+        target.setPointerCapture(event.pointerId);
+      } catch (err) {
+        /* 触控驱动拒绝捕获时，仍由 window 上的监听继续跟随 */
+      }
+      if (stopPropagation) event.stopPropagation();
+      event.preventDefault();
+    });
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!gesture || event.pointerId !== gesture.id) return;
+        if (!gesture.touch && (event.buttons & 1) === 0) {
+          finish(event, false);
+          return;
+        }
+        if (!gesture.moved) {
+          // 手指的抖动比鼠标大，给触控留更大的启动阈值，避免点一下就误拖动
+          const limit = gesture.touch ? Math.max(threshold, 6) : threshold;
+          if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < limit) return;
+          gesture.moved = true;
+        }
+        if (onMove) onMove(event, gesture.context);
+        event.preventDefault();
+      },
+      { capture: true, passive: false },
+    );
+
+    window.addEventListener('pointerup', (event) => finish(event, false), true);
+    window.addEventListener('pointercancel', (event) => finish(event, true), true);
+    window.addEventListener('blur', () => finish(null, true));
+  };
+
   const MORE_ITEMS = [
     { key: 'magnifier', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L21 21"/></svg>', label: '放大', enabled: true },
     { key: 'board', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>', label: '板中板', enabled: true },
@@ -117,11 +187,24 @@
 
       // 选择 = 鼠标穿透；板中板全屏时强制留在书写层
       this.forceDraw = false;
+      this.touchMode = false;
       this.syncActive = false;
       this.commandSink = () => {};
     }
 
     init() {
+      // 触屏设备（含带触控的笔记本）第一次落指就切换成触控尺寸
+      if ((navigator.maxTouchPoints || 0) > 0) document.body.classList.add('is-touch');
+      window.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (event.pointerType === 'touch') document.body.classList.add('is-touch');
+        },
+        true,
+      );
+      // 触屏长按会弹出系统右键菜单并打断拖拽，放映覆盖层里直接禁用
+      document.addEventListener('contextmenu', (event) => event.preventDefault());
+      document.addEventListener('dragstart', (event) => event.preventDefault());
       this.buildPalette();
       this.buildMorePanel();
       this.bindToolbar();
@@ -545,9 +628,22 @@
 
     /* ---------- 选择 = 鼠标穿透 ---------- */
 
+    /**
+     * 触控优化：触屏设备放大工具栏和缩放手柄，并让“选择”模式不再整窗穿透。
+     * 穿透状态下系统没有鼠标坐标，手指也点不到工具栏（触控不产生光标移动），
+     * 所以触屏默认改为常驻可点，翻页交给两侧翻页按钮。
+     * value 为 null 时按设备是否支持触控自动判断。
+     */
+    applyTouchMode(value) {
+      const touchCapable = (navigator.maxTouchPoints || 0) > 0;
+      this.touchMode = value === null || value === undefined ? touchCapable : Boolean(value);
+      document.body.classList.toggle('is-touch', touchCapable || this.touchMode);
+      this.syncPointerMode();
+    }
+
     syncPointerMode() {
       if (!bridge) return;
-      const through = this.state.tool === 'select' && !this.forceDraw;
+      const through = !this.touchMode && this.state.tool === 'select' && !this.forceDraw;
       bridge.setPointerMode(through ? 'through' : 'draw');
       this.reportInteractiveRects();
     }

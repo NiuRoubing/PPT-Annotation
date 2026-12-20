@@ -1723,3 +1723,133 @@ body.is-leaving #magnifier {
     animation: none;
   }
 }
+
+/* ---------- 触控优化：触屏设备的拖拽与缩放 ---------- */
+
+/* 这些区域都是拖拽 / 缩放手柄，交给指针事件处理，禁止浏览器接管手势 */
+#dock,
+#toolbar,
+.tool,
+#magnifier,
+.magnifier__handle,
+.magnifier__bar,
+.board__bar,
+.board__tag,
+.board__resize,
+.sel-handle,
+.side-nav__btn,
+#dock-expand,
+.tool-panel__head,
+#timer-head {
+  touch-action: none;
+}
+
+/* 视觉尺寸不变，但把手指的可点范围扩大，避免必须精准按在小方块上 */
+.magnifier__handle::before,
+.board__resize::before,
+.sel-handle::before {
+  position: absolute;
+  content: '';
+  inset: -14px;
+}
+
+.sel-handle::before {
+  inset: -9px;
+}
+
+/* 触屏设备（或开启触控优化）：整体放大工具栏与手柄，便于手指操作 */
+body.is-touch #dock {
+  right: 18px;
+  bottom: 18px;
+}
+
+body.is-touch.dock-left #dock {
+  right: auto;
+  left: 18px;
+}
+
+body.is-touch #toolbar {
+  gap: 6px;
+  padding: 7px;
+  border-radius: 20px;
+}
+
+body.is-touch .tool {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+body.is-touch .tool svg {
+  width: 24px;
+  height: 24px;
+}
+
+body.is-touch #dock-expand {
+  width: 58px;
+  height: 58px;
+}
+
+body.is-touch .side-nav__group {
+  gap: 8px;
+  padding: 10px 8px;
+}
+
+body.is-touch .side-nav__btn {
+  width: 48px;
+  height: 44px;
+}
+
+body.is-touch .side-nav__btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+body.is-touch .magnifier__handle {
+  width: 30px;
+  height: 30px;
+}
+
+body.is-touch .magnifier__handle::before {
+  inset: -16px;
+}
+
+body.is-touch .board__resize {
+  width: 38px;
+  height: 38px;
+}
+
+body.is-touch .sel-handle {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  border-radius: 5px;
+}
+
+body.is-touch .sel-handle--nw {
+  left: -9px;
+  top: -9px;
+}
+
+body.is-touch .sel-handle--ne {
+  right: -9px;
+  top: -9px;
+}
+
+body.is-touch .sel-handle--sw {
+  left: -9px;
+  bottom: -9px;
+}
+
+body.is-touch .sel-handle--se {
+  right: -9px;
+  bottom: -9px;
+}
+
+body.is-touch .sel-handle::before {
+  inset: -14px;
+}
+
+body.is-touch .tool-panel__head {
+  min-height: 34px;
+}

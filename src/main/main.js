@@ -240,6 +240,8 @@ const DEFAULT_SETTINGS = {
   language: 'zh-CN',
   order: ['select', 'pen', 'eraser', 'undo', 'collapse', 'more', 'magnifier', 'board', 'piano', 'timer', 'roll'],
   pinned: [],
+  // null = 按设备是否支持触控自动决定；true / false = 用户手动指定
+  touchMode: null,
 };
 
 function readSettings() {
@@ -251,6 +253,7 @@ function readSettings() {
         language: typeof saved.language === 'string' ? saved.language : data.language,
         order: Array.isArray(saved.order) && saved.order.length ? saved.order : data.order,
         pinned: Array.isArray(saved.pinned) ? saved.pinned : data.pinned,
+        touchMode: typeof saved.touchMode === 'boolean' ? saved.touchMode : null,
       };
     }
   } catch (err) {
@@ -458,7 +461,7 @@ function cursorInsideInteractive() {
   const x = dip.x - bounds.x;
   const y = dip.y - bounds.y;
   // 外扩几个像素，光标接近工具栏时就提前恢复可点，避免第一下点击漏到 PPT
-  const pad = 8;
+  const pad = 10;
   return interactiveRects.some(
     (rect) =>
       x >= rect.x - pad &&
@@ -478,7 +481,7 @@ function watchPointer() {
       return;
     }
     applyIgnoring(!cursorInsideInteractive());
-  }, 80);
+  }, 50);
 }
 
 function registerHotkeys() {
@@ -516,6 +519,7 @@ ipcMain.handle('settings:save', (_event, patch) => {
     language: typeof patch?.language === 'string' ? patch.language : current.language,
     order: Array.isArray(patch?.order) ? patch.order : current.order,
     pinned: Array.isArray(patch?.pinned) ? patch.pinned : current.pinned,
+    touchMode: typeof patch?.touchMode === 'boolean' ? patch.touchMode : current.touchMode,
   };
   writeSettings(next);
   language = next.language;

@@ -1,6 +1,6 @@
 {
   "name": "ppt-annotation",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "PPT 教学批注工具 - 浮在放映画面最上层的透明批注覆盖层",
   "author": "PPT Annotation",
@@ -94,6 +94,7 @@
       "category": "public.app-category.education",
       "identity": null,
       "darkModeSupport": true,
+      "minimumSystemVersion": "10.15",
       "target": [
         {
           "target": "zip",

@@ -114,6 +114,10 @@
     '已固定到工具栏，拖回“更多”可取消': 'Pinned to the toolbar; drag back to "More" to remove',
     '设置已保存，正在同步到批注工具': 'Settings saved and applied to the annotation tools',
     '每行一个名字，例如：\n张三\n李四\n王五': 'One name per line, for example:\nAlice\nBob\nCarol',
+    '触控优化': 'Touch optimization',
+    '触屏电脑推荐开启': 'Recommended for touch-screen PCs',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      'Enlarges the toolbar and resize handles so fingers can drag and resize more easily. In this mode Select no longer passes clicks through; use the side arrows to change slides.',
   };
 
   const ZH_TW = {
@@ -212,6 +216,10 @@
     '已固定到工具栏，拖回“更多”可取消': '已固定到工具列，拖回「更多」可取消',
     '设置已保存，正在同步到批注工具': '設定已儲存，正在同步到批註工具',
     '每行一个名字，例如：\n张三\n李四\n王五': '每行一個名字，例如：\n小明\n小華\n小美',
+    '触控优化': '觸控最佳化',
+    '触屏电脑推荐开启': '觸控電腦建議開啟',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      '開啟後工具列與縮放手柄會放大，手指更容易拖曳和縮放；同時「選擇」模式不再整窗穿透，改用兩側按鈕翻頁。',
   };
 
   // 香港繁体沿用共同翻译，只覆盖两地确有差异的用词，不为了不同而硬改
@@ -243,6 +251,10 @@
     '更多工具（拖到上方工具栏即可固定）': '更多工具（拖到上方工具列即可固定）',
     '可拖动图标调整顺序；点“更多”可展开其余功能，把需要的拖到工具栏。':
       '可拖動圖示調整順序；點「更多」可展開其餘功能，把需要的拖到工具列。',
+    '触控优化': '觸控優化',
+    '触屏电脑推荐开启': '觸控電腦建議開啟',
+    '开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。':
+      '開啟後工具列與縮放手柄會放大，手指更容易拖動和縮放；同時「選擇」模式不再整窗穿透，改用兩側按鈕翻頁。',
   });
 
   const DICTIONARIES = { 'en-US': EN, 'zh-TW': ZH_TW, 'zh-HK': ZH_HK };

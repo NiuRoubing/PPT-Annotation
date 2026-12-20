@@ -95,6 +95,10 @@
     .strip--more .chip:hover { background: rgba(255, 255, 255, 0.13); }
     .empty { color: var(--dim); font-size: 12px; padding: 0 6px; }
     .hint { margin: 12px 0 0; color: var(--dim); font-size: 12.5px; line-height: 1.75; }
+    .hint--tight { margin-top: 8px; }
+    .check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+    .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+    .check__text { color: var(--dim); font-size: 12.5px; }
     .sub { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px; }
     .sub h3 { margin: 0; font-size: 13px; font-weight: 600; color: #cfd7e6; }
     .sub small { color: var(--dim); font-size: 12px; }
@@ -134,6 +138,15 @@
       <span>语言</span>
       <select id="language"></select>
     </div>
+
+    <div class="row">
+      <span>触控优化</span>
+      <label class="check">
+        <input type="checkbox" id="touch-mode" />
+        <span class="check__text">触屏电脑推荐开启</span>
+      </label>
+    </div>
+    <p class="hint hint--tight">开启后工具栏和缩放手柄会放大，手指更容易拖动和缩放；同时“选择”模式不再整窗穿透，改用两侧按钮翻页。</p>
 
     <div class="section">
       <h2>工具栏排序</h2>

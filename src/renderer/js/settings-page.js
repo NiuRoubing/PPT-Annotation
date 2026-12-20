@@ -24,10 +24,12 @@
   const TOOLBAR = document.getElementById('strip-toolbar');
   const MORES = document.getElementById('strip-more');
   const languageSelect = document.getElementById('language');
+  const touchToggle = document.getElementById('touch-mode');
   const toastEl = document.getElementById('toast');
 
   let order = DEFAULT_ORDER.slice();
   let pinned = [];
+  let touchMode = null;
   let drag = null;
   let toastTimer = null;
   let initialized = false;
@@ -90,7 +92,7 @@
 
   function save() {
     if (!bridge) return;
-    bridge.saveSettings({ language: App.I18n.language, order, pinned }).then(() => {
+    bridge.saveSettings({ language: App.I18n.language, order, pinned, touchMode }).then(() => {
       if (initialized) toast(t('设置已保存，正在同步到批注工具'));
     }).catch(() => {});
   }
@@ -112,15 +114,28 @@
     const source = event.currentTarget;
     const rect = source.getBoundingClientRect();
     event.preventDefault();
-    drag = { key, startX: event.clientX, startY: event.clientY, moved: false, ghost: null, source };
-    source.setPointerCapture?.(event.pointerId);
+    drag = {
+      key,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+      ghost: null,
+      source,
+      touch: event.pointerType === 'touch',
+    };
+    try {
+      if (source.setPointerCapture) source.setPointerCapture(event.pointerId);
+    } catch (err) {
+      /* 触控驱动可能拒绝捕获，后面靠 window 上的监听继续跟随 */
+    }
   }
 
   function moveDrag(event) {
     if (!drag) return;
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    // 手指抖动比鼠标大，触控时给更大的启动阈值
+    if (!drag.moved && Math.hypot(dx, dy) < (drag.touch ? 8 : 5)) return;
     if (!drag.moved) {
       drag.moved = true;
       drag.source.classList.add('is-dragging');
@@ -191,10 +206,12 @@
       if (!el || event.target.classList.contains('chip__remove')) return;
       beginDrag(event, el.dataset.key);
     });
-    container.addEventListener('pointermove', moveDrag);
-    container.addEventListener('pointerup', endDrag);
-    container.addEventListener('pointercancel', endDrag);
   }
+
+  // 移动与结束统一挂在 window 上：手指划出工具栏时拖拽也不会中断
+  window.addEventListener('pointermove', moveDrag, { passive: true });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 
   function applySettings(next) {
     if (!next) return;
@@ -206,13 +223,20 @@
     }
     if (Array.isArray(next.pinned)) pinned = next.pinned.filter((key) => ICONS[key] && isExtra(key));
     if (next.language && next.language !== App.I18n.language) App.I18n.useInstalledLanguage(next.language);
+    if (next.touchMode === true || next.touchMode === false) touchMode = next.touchMode;
     languageSelect.value = App.I18n.language;
+    touchToggle.checked = touchMode === null ? (navigator.maxTouchPoints || 0) > 0 : touchMode;
     render();
   }
 
   languageSelect.addEventListener('change', () => {
     App.I18n.setLanguage(languageSelect.value);
     render();
+    save();
+  });
+
+  touchToggle.addEventListener('change', () => {
+    touchMode = touchToggle.checked;
     save();
   });
 

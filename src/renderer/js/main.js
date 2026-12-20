@@ -87,6 +87,7 @@
         if (!settings) return;
         if (settings.language) App.I18n.useInstalledLanguage(settings.language);
         layout.update(settings);
+        ui.applyTouchMode(settings.touchMode);
       });
     }
     if (bridge.getSettings) {
@@ -94,6 +95,7 @@
         if (!settings) return;
         if (settings.language) App.I18n.useInstalledLanguage(settings.language);
         layout.update(settings);
+        ui.applyTouchMode(settings.touchMode);
       }).catch(() => {});
     }
     if (bridge.onEntering) bridge.onEntering(() => playEnter());

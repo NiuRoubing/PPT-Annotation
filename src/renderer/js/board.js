@@ -426,36 +426,32 @@
       const handles = [document.getElementById('board-bar'), this.root.querySelector('.board__tag')];
 
       handles.forEach((handle) => {
-        handle.addEventListener('pointerdown', (event) => {
-          if (!this.state.small) return;
-          if (event.target.closest('button')) return;
-          const rect = this.root.getBoundingClientRect();
-          this.drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top };
-          this.root.style.right = 'auto';
-          this.root.style.bottom = 'auto';
-          this.root.style.left = `${rect.left}px`;
-          this.root.style.top = `${rect.top}px`;
-          handle.setPointerCapture(event.pointerId);
-          event.preventDefault();
+        App.PointerDrag({
+          target: handle,
+          filter: (event) => this.state.small && !event.target.closest('button'),
+          onStart: (event) => {
+            const rect = this.root.getBoundingClientRect();
+            this.root.style.right = 'auto';
+            this.root.style.bottom = 'auto';
+            this.root.style.left = `${rect.left}px`;
+            this.root.style.top = `${rect.top}px`;
+            this.drag = { id: event.pointerId };
+            return { dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+          },
+          onMove: (event, offset) => {
+            const maxX = window.innerWidth - this.root.offsetWidth;
+            const maxY = window.innerHeight - this.root.offsetHeight;
+            const x = Math.min(Math.max(0, event.clientX - offset.dx), maxX);
+            const y = Math.min(Math.max(0, event.clientY - offset.dy), maxY);
+            this.root.style.left = `${x}px`;
+            this.root.style.top = `${y}px`;
+          },
+          onEnd: () => {
+            if (!this.drag) return;
+            this.drag = null;
+            if (this.onLayoutChange) this.onLayoutChange();
+          },
         });
-
-        handle.addEventListener('pointermove', (event) => {
-          if (!this.drag) return;
-          const maxX = window.innerWidth - this.root.offsetWidth;
-          const maxY = window.innerHeight - this.root.offsetHeight;
-          const x = Math.min(Math.max(0, event.clientX - this.drag.dx), maxX);
-          const y = Math.min(Math.max(0, event.clientY - this.drag.dy), maxY);
-          this.root.style.left = `${x}px`;
-          this.root.style.top = `${y}px`;
-        });
-
-        const stop = () => {
-          if (!this.drag) return;
-          this.drag = null;
-          if (this.onLayoutChange) this.onLayoutChange();
-        };
-        handle.addEventListener('pointerup', stop);
-        handle.addEventListener('pointercancel', stop);
       });
     }
 
@@ -463,58 +459,55 @@
       const handle = document.getElementById('board-resize');
       let gesture = null;
 
-      handle.addEventListener('pointerdown', (event) => {
-        if (!this.state.small) return;
-        const rect = this.root.getBoundingClientRect();
-        gesture = {
-          id: event.pointerId,
-          x: event.clientX,
-          y: event.clientY,
-          width: rect.width,
-          left: rect.left,
-          top: rect.top,
-        };
-        this.root.style.left = `${rect.left}px`;
-        this.root.style.top = `${rect.top}px`;
-        this.root.style.right = 'auto';
-        this.root.style.bottom = 'auto';
-        handle.setPointerCapture(event.pointerId);
-        event.preventDefault();
-        event.stopPropagation();
+      App.PointerDrag({
+        target: handle,
+        threshold: 2,
+        stopPropagation: true,
+        filter: () => this.state.small,
+        onStart: (event) => {
+          const rect = this.root.getBoundingClientRect();
+          gesture = {
+            x: event.clientX,
+            y: event.clientY,
+            width: rect.width,
+            left: rect.left,
+            top: rect.top,
+          };
+          this.root.style.left = `${rect.left}px`;
+          this.root.style.top = `${rect.top}px`;
+          this.root.style.right = 'auto';
+          this.root.style.bottom = 'auto';
+          return gesture;
+        },
+        onMove: (event) => {
+          if (!gesture) return;
+          const ratio = window.innerWidth / Math.max(1, window.innerHeight);
+          const dx = event.clientX - gesture.x;
+          const dy = (event.clientY - gesture.y) * ratio;
+          const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+          const minWidth = Math.min(360, window.innerWidth - 16);
+          const width = Math.min(Math.max(minWidth, gesture.width + delta), window.innerWidth - 16);
+          this.root.style.width = `${Math.round(width)}px`;
+          this.state.smallWidth = Math.round(width);
+
+          // 保持原始宽高比，只缩放显示，不重排或重建全屏笔迹位图
+          const rect = this.root.getBoundingClientRect();
+          this.root.style.left = `${Math.min(Math.max(8, gesture.left), Math.max(8, window.innerWidth - rect.width - 8))}px`;
+          this.root.style.top = `${Math.min(Math.max(8, gesture.top), Math.max(8, window.innerHeight - rect.height - 8))}px`;
+          this.updateSelectionBox();
+          if (!this.layoutRaf) {
+            this.layoutRaf = requestAnimationFrame(() => {
+              this.layoutRaf = null;
+              if (this.onLayoutChange) this.onLayoutChange();
+            });
+          }
+        },
+        onEnd: () => {
+          if (!gesture) return;
+          gesture = null;
+          if (this.onLayoutChange) this.onLayoutChange();
+        },
       });
-
-      handle.addEventListener('pointermove', (event) => {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        const ratio = window.innerWidth / Math.max(1, window.innerHeight);
-        const dx = event.clientX - gesture.x;
-        const dy = (event.clientY - gesture.y) * ratio;
-        const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
-        const minWidth = Math.min(360, window.innerWidth - 16);
-        const width = Math.min(Math.max(minWidth, gesture.width + delta), window.innerWidth - 16);
-        this.root.style.width = `${Math.round(width)}px`;
-        this.state.smallWidth = Math.round(width);
-
-        // 保持原始宽高比，只缩放显示，不重排或重建全屏笔迹位图
-        const rect = this.root.getBoundingClientRect();
-        this.root.style.left = `${Math.min(Math.max(8, gesture.left), Math.max(8, window.innerWidth - rect.width - 8))}px`;
-        this.root.style.top = `${Math.min(Math.max(8, gesture.top), Math.max(8, window.innerHeight - rect.height - 8))}px`;
-        this.updateSelectionBox();
-        if (!this.layoutRaf) {
-          this.layoutRaf = requestAnimationFrame(() => {
-            this.layoutRaf = null;
-            if (this.onLayoutChange) this.onLayoutChange();
-          });
-        }
-        event.preventDefault();
-      });
-
-      const stop = (event) => {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        gesture = null;
-        if (this.onLayoutChange) this.onLayoutChange();
-      };
-      handle.addEventListener('pointerup', stop);
-      handle.addEventListener('pointercancel', stop);
     }
 
     /* ---------- 开关 ---------- */
