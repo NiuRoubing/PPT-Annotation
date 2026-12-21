@@ -38,4 +38,7 @@ contextBridge.exposeInMainWorld('pptAnno', {
   onNotice: (callback) => {
     ipcRenderer.on('overlay:notice', (_event, message) => callback(message));
   },
+  onTouchCapable: (callback) => {
+    ipcRenderer.on('overlay:touch-capable', (_event, capable) => callback(capable));
+  },
 });

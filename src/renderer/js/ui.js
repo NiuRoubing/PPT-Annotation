@@ -33,7 +33,7 @@
     const delay = options.delay ?? BUTTON_DELAY;
     const guard = options.guard ?? 0;
     let pointer = null;
-    let lastPointerAt = 0;
+    let suppressClick = false;
 
     const run = (event) => {
       const now = Date.now();
@@ -45,25 +45,47 @@
 
     target.addEventListener('pointerdown', (event) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
-      lastPointerAt = Date.now();
-      event.preventDefault();
-      if (lastPointerAt < buttonsLockedUntil) {
+      // 触控不阻止默认行为：部分触屏驱动会在手指轻微移动时发 pointercancel，
+      // 保留后续 click 作为兜底，避免“点了画笔没反应”
+      if (event.pointerType !== 'touch') event.preventDefault();
+      if (Date.now() < buttonsLockedUntil) {
         pointer = null;
         return;
       }
-      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
     });
-    target.addEventListener('pointerup', (event) => {
-      if (!pointer || pointer.id !== event.pointerId) return;
-      const moved = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
-      pointer = null;
-      event.preventDefault();
-      if (moved <= 12) run(event);
-    });
-    target.addEventListener('pointercancel', () => { pointer = null; });
+
+    // 手指可能滑出按钮边缘，pointerup 统一挂在 window 上
+    window.addEventListener(
+      'pointerup',
+      (event) => {
+        if (!pointer || pointer.id !== event.pointerId) return;
+        const moved = Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y);
+        const touch = pointer.touch;
+        pointer = null;
+        if (!touch) event.preventDefault();
+        if (moved <= (touch ? 16 : 12)) {
+          // 仅抑制本次 pointerup 之后紧跟的合成 click，不影响 pointercancel 后的兜底 click
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 0);
+          run(event);
+        }
+      },
+      true,
+    );
+    window.addEventListener(
+      'pointercancel',
+      (event) => {
+        if (pointer && pointer.id === event.pointerId) pointer = null;
+      },
+      true,
+    );
     target.addEventListener('click', (event) => {
-      // 指针操作已在 pointerup 处理；这里只响应键盘生成的 click
-      if (Date.now() - lastPointerAt < 800) return;
+      // 指针操作已在 pointerup 处理；这里响应键盘 click 与 pointercancel 后的兜底 click
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
       run(event);
     });
   };
@@ -188,6 +210,8 @@
       // 选择 = 鼠标穿透；板中板全屏时强制留在书写层
       this.forceDraw = false;
       this.touchMode = false;
+      this.touchModeSetting = null;
+      this.hardwareTouch = false;
       this.syncActive = false;
       this.commandSink = () => {};
     }
@@ -198,7 +222,14 @@
       window.addEventListener(
         'pointerdown',
         (event) => {
-          if (event.pointerType === 'touch') document.body.classList.add('is-touch');
+          if (event.pointerType !== 'touch') return;
+          document.body.classList.add('is-touch');
+          // 真正收到触摸说明设备支持触控：立即退出穿透模式，避免手指滑到 PPT 里翻页
+          if (!this.touchMode && this.touchModeSetting === null) {
+            this.hardwareTouch = true;
+            this.touchMode = true;
+            this.syncPointerMode();
+          }
         },
         true,
       );
@@ -540,6 +571,15 @@
 
       this.stage.addEventListener('pointerup', (event) => endPointer(event, true));
       this.stage.addEventListener('pointercancel', (event) => endPointer(event, false));
+
+      // 阻止浏览器把手指导航识别成滚动 / 缩放并提前取消 pointer 事件；
+      // 否则触屏上会出现“刚落下笔就被 pointercancel、画不出线、滑动翻页”的现象
+      const stopTouchGesture = (event) => {
+        const drawable = this.state.tool === 'pen' || this.state.tool === 'highlighter' || this.state.tool === 'eraser';
+        if (drawable || this.touchMode) event.preventDefault();
+      };
+      this.stage.addEventListener('touchstart', stopTouchGesture, { passive: false });
+      this.stage.addEventListener('touchmove', stopTouchGesture, { passive: false });
     }
 
     bindKeys() {
@@ -635,10 +675,21 @@
      * value 为 null 时按设备是否支持触控自动判断。
      */
     applyTouchMode(value) {
-      const touchCapable = (navigator.maxTouchPoints || 0) > 0;
-      this.touchMode = value === null || value === undefined ? touchCapable : Boolean(value);
+      this.touchModeSetting = value === null || value === undefined ? null : Boolean(value);
+      const touchCapable = (navigator.maxTouchPoints || 0) > 0 || this.hardwareTouch;
+      this.touchMode = this.touchModeSetting === null ? touchCapable : this.touchModeSetting;
       document.body.classList.toggle('is-touch', touchCapable || this.touchMode);
       this.syncPointerMode();
+    }
+
+    /** 主进程检测到触控硬件（个别触控一体机 navigator.maxTouchPoints 为 0） */
+    setHardwareTouch(value) {
+      this.hardwareTouch = Boolean(value);
+      if (this.touchModeSetting === null) {
+        this.applyTouchMode(null);
+      } else if (this.hardwareTouch) {
+        document.body.classList.add('is-touch');
+      }
     }
 
     syncPointerMode() {

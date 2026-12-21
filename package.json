@@ -1,6 +1,6 @@
 {
   "name": "ppt-annotation",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "PPT 教学批注工具 - 浮在放映画面最上层的透明批注覆盖层",
   "author": "PPT Annotation",

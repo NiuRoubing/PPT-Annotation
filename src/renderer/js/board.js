@@ -220,21 +220,26 @@
         event.preventDefault();
       });
 
-      this.canvas.addEventListener('pointermove', (event) => {
-        if (this.selGesture && this.selGesture.mode === 'move') {
-          this.moveSelection(this.point(event));
+      // 移动与收笔挂在 window 上：手指划出板中板边界也不会断笔
+      window.addEventListener(
+        'pointermove',
+        (event) => {
+          if (this.selGesture && this.selGesture.mode === 'move' && this.selGesture.id === event.pointerId) {
+            this.moveSelection(this.point(event));
+            event.preventDefault();
+            return;
+          }
+          if (!this.pointers.has(event.pointerId)) return;
+          const coalesced = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+          const list = coalesced.length ? coalesced : [event];
+          for (let i = 0; i < list.length; i += 1) this.engine.extend(event.pointerId, this.point(list[i]));
           event.preventDefault();
-          return;
-        }
-        if (!this.pointers.has(event.pointerId)) return;
-        const coalesced = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
-        const list = coalesced.length ? coalesced : [event];
-        for (let i = 0; i < list.length; i += 1) this.engine.extend(event.pointerId, this.point(list[i]));
-        event.preventDefault();
-      });
+        },
+        { capture: true, passive: false },
+      );
 
       const finish = (event) => {
-        if (this.pointers.has(event.pointerId)) {
+        if (event && event.pointerId !== undefined && this.pointers.has(event.pointerId)) {
           this.pointers.delete(event.pointerId);
           const stroke = this.engine.end(event.pointerId);
           if (stroke) {
@@ -242,12 +247,20 @@
             this.engine.renderAll();
             this.updateHistoryUi();
           }
+        } else if (event && event.pointerId !== undefined && this.pointers.size && !this.pointers.has(event.pointerId)) {
+          return;
         }
         this.drawing = this.pointers.size > 0;
-        if (this.selGesture) this.selGesture = null;
+        if (this.selGesture && (!event || event.pointerId === this.selGesture.id)) this.selGesture = null;
       };
-      this.canvas.addEventListener('pointerup', finish);
-      this.canvas.addEventListener('pointercancel', finish);
+      window.addEventListener('pointerup', finish, true);
+      window.addEventListener('pointercancel', finish, true);
+
+      const stopTouchGesture = (event) => {
+        if (this.state.tool !== 'select') event.preventDefault();
+      };
+      this.canvas.addEventListener('touchstart', stopTouchGesture, { passive: false });
+      this.canvas.addEventListener('touchmove', stopTouchGesture, { passive: false });
     }
 
     /* ---------- 选择：选中笔迹后可移动、缩放、删除 ---------- */

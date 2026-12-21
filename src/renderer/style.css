@@ -25,6 +25,7 @@ body {
   margin: 0;
   overflow: hidden;
   background: transparent;
+  touch-action: none;
   color: var(--txt);
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
   -webkit-user-select: none;
@@ -41,6 +42,10 @@ button {
 #stage {
   position: fixed;
   inset: 0;
+  touch-action: none;
+  /* 极低不透明度的底色：肉眼不可见，但保证 Windows 分层窗口在整屏范围内都能接收触摸，
+     否则全透明像素上的触摸可能直接穿透到下层 PPT / WPS，滑动变成翻页 */
+  background: rgba(0, 0, 0, 0.004);
 }
 
 #ink {

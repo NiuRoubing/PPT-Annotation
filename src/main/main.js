@@ -1,10 +1,15 @@
 'use strict';
 
 const { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, ipcMain, screen, desktopCapturer, shell } = require('electron');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { SlideSync } = require('./slide-sync');
+
+// Windows 触屏一体机必须显式启用触摸事件，否则 Chromium 可能把触摸当成普通鼠标或直接忽略，
+// 导致画笔层收不到 pointer 事件、触摸滑到 PPT 里触发翻页。
+app.commandLine.appendSwitch('touch-events', 'enabled');
+app.commandLine.appendSwitch('disable-pinch');
 
 const HOTKEYS = {
   clickThrough: 'Control+Alt+X',
@@ -29,11 +34,16 @@ let rendererReady = false;
 let slideState = { position: 0, total: 0 };
 let ignoring = false;
 let pointerTimer = null;
+// 只有观察到真实鼠标移动后才允许“选择模式”穿透；触屏设备没有鼠标移动，
+// 避免启动瞬间误开穿透，让触摸滑到 PPT 里变成翻页
+let mouseMoved = false;
+let lastCursorPoint = null;
 let leaveTimer = null;
 let language = 'zh-CN';
 let installedLanguage = null;
 let settingsWin = null;
 let overlayBeforeSettings = false;
+let touchCapable = null;
 
 const TRAY_TEXT = {
   'zh-CN': {
@@ -196,6 +206,53 @@ function killOtherInstances() {
     });
   } catch (err) {
     logSync(`清理残留进程失败 ${err.message}`);
+  }
+}
+
+/**
+ * 检测 Windows 是否带触摸屏。
+ * 个别触控一体机的驱动不会让 Chromium 上报 maxTouchPoints，
+ * 这里额外查一次系统信息，确保触屏设备一定能开启触控模式、不会进入鼠标穿透。
+ */
+function detectTouchCapable() {
+  if (process.platform !== 'win32') return;
+  let done = false;
+  const finish = (value) => {
+    if (done) return;
+    done = true;
+    touchCapable = Boolean(value);
+    logSync(`触控硬件检测：${touchCapable ? '支持触摸' : '未检测到触摸'}`);
+    if (rendererReady && win && !win.isDestroyed()) {
+      win.webContents.send('overlay:touch-capable', touchCapable);
+    }
+  };
+  try {
+    const ps = spawn(
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        'Add-Type -AssemblyName System.Windows.Forms; if ([System.Windows.Forms.SystemInformation]::TouchInputSupport) { "1" } else { "0" }',
+      ],
+      { windowsHide: true },
+    );
+    let out = '';
+    if (ps.stdout) ps.stdout.on('data', (chunk) => { out += chunk; });
+    const timer = setTimeout(() => {
+      try { ps.kill(); } catch (err) { /* 忽略 */ }
+      finish(false);
+    }, 5000);
+    ps.on('close', () => {
+      clearTimeout(timer);
+      finish(out.trim() === '1');
+    });
+    ps.on('error', () => {
+      clearTimeout(timer);
+      finish(false);
+    });
+  } catch (err) {
+    finish(false);
   }
 }
 
@@ -386,6 +443,7 @@ function createWindow() {
     rendererReady = true;
     if (installedLanguage) win.webContents.send('settings:initial-language', installedLanguage);
     win.webContents.send('settings:changed', readSettings());
+    if (touchCapable !== null) win.webContents.send('overlay:touch-capable', touchCapable);
     // 软件启动时若 PPT 已在放映，补发启动阶段缓存的页码，避免首条通知丢失
     if (slideState.position > 0) {
       win.webContents.send('sync:position', slideState.position, slideState.total);
@@ -431,6 +489,8 @@ function setSlideActive(active) {
     }
     // 先置顶再显示：Win7 上全屏放映窗口会把后显示的窗口压在下面
     win.setAlwaysOnTop(true, 'screen-saver');
+    // 书写模式绝不能穿透，否则触屏滑动会落到 PPT 上变成翻页
+    if (pointerMode !== 'through') applyIgnoring(false);
     if (!win.isVisible()) win.showInactive();
     else win.moveTop();
   } else if (win.isVisible()) {
@@ -475,8 +535,15 @@ function watchPointer() {
   if (pointerTimer) return;
   pointerTimer = setInterval(() => {
     if (!win || win.isDestroyed()) return;
-    if (pointerMode !== 'through') {
-      // 非选择模式一律不穿透，避免画笔状态下被 PPT 手势抢走
+    const point = screen.getCursorScreenPoint();
+    if (!lastCursorPoint) {
+      lastCursorPoint = point;
+    } else if (Math.abs(point.x - lastCursorPoint.x) > 1 || Math.abs(point.y - lastCursorPoint.y) > 1) {
+      lastCursorPoint = point;
+      mouseMoved = true;
+    }
+    if (pointerMode !== 'through' || !mouseMoved) {
+      // 非选择模式一律不穿透；触屏设备（未观察到鼠标移动）也保持可接收触摸
       applyIgnoring(false);
       return;
     }
@@ -502,7 +569,9 @@ function registerHotkeys() {
 }
 
 ipcMain.handle('overlay:pointer-mode', (_event, mode) => {
-  pointerMode = mode === 'through' ? 'through' : 'draw';
+  const next = mode === 'through' ? 'through' : 'draw';
+  if (next !== pointerMode) logSync(`指针模式切换：${next}`);
+  pointerMode = next;
   if (pointerMode === 'draw') applyIgnoring(false);
   return pointerMode;
 });
@@ -639,6 +708,7 @@ if (!gotLock) {
       // 没有安装语言记录时使用默认语言
     }
     logSync(`应用启动 v${app.getVersion()}`);
+    detectTouchCapable();
     resetSlideSession();
     createWindow();
 
@@ -659,6 +729,8 @@ if (!gotLock) {
 
       if (active && !wasActive) {
         hiddenInTray = false;
+        mouseMoved = false;
+        lastCursorPoint = null;
         resetSlideSession();
       } else if (!active && wasActive) {
         resetSlideSession();

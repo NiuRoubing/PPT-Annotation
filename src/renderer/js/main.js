@@ -79,6 +79,9 @@
     if (bridge.onNotice) {
       bridge.onNotice((message) => ui.toast(message, 2600));
     }
+    if (bridge.onTouchCapable) {
+      bridge.onTouchCapable((capable) => ui.setHardwareTouch(capable));
+    }
     if (bridge.onInitialLanguage) {
       bridge.onInitialLanguage((language) => App.I18n.useInstalledLanguage(language));
     }
